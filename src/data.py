@@ -1,7 +1,16 @@
 import re
 import pandas as pd
+from sklearn.model_selection import train_test_split
 from ucimlrepo import fetch_ucirepo
-from src.config import RAW
+from src.config import RAW, SEED, TARGET, TEST_SIZE
+
+
+CLINICAL_FEATURES = ("Gender", "Age_at_diagnosis", "Race")
+GENES = (
+    "IDH1", "TP53", "ATRX", "PTEN", "EGFR", "CIC", "MUC16", "PIK3CA", "NF1",
+    "PIK3R1", "FUBP1", "RB1", "NOTCH1", "BCOR", "CSMD3", "SMARCA4", "GRIN2A",
+    "IDH2", "FAT4", "PDGFRA",
+)
 
 
 def download_raw():
@@ -15,6 +24,17 @@ def download_raw():
 
 def load_raw():
     return pd.read_csv(RAW / "glioma_raw.csv")
+
+
+def split_cohort():
+    """Reconstruit les partitions stratifiées à partir du CSV local."""
+    cohort = load_raw().drop_duplicates()
+    features = [*CLINICAL_FEATURES, *GENES]
+    if cohort.duplicated(subset=features).any():
+        raise ValueError("Des profils identiques ont des grades contradictoires.")
+    return train_test_split(
+        cohort, test_size=TEST_SIZE, random_state=SEED, stratify=cohort[TARGET]
+    )
 
 
 def age_to_years(s):
